@@ -40,6 +40,7 @@ export class UniversalFlightEngine {
     this.gearExtension = 1.0;
     this.gearTarget = 1.0;
 
+    this.flightPhase = "GROUND";
   }
 
   step(dt) {
@@ -227,11 +228,7 @@ if (this.throttle > 0 || currentFwdSpeed > 0.1) {
     // Ground Logic
     //
 
-    if (this.isGrounded) {
-
-      if (!this.mainsGrounded && this.speedKnots > AircraftConfig.takeoffSpeed) {
-        this.isGrounded = false;
-      } else {
+    if (this.flightPhase === "GROUND" || this.flightPhase === "ROLLOUT") {
 
         this.position.y =
           currentGroundY;
@@ -257,7 +254,16 @@ if (this.throttle > 0 || currentFwdSpeed > 0.1) {
               this.quaternion,
               "YXZ"
             );
-          let targetGroundPitch = this.pitch * 0.02;
+          let targetGroundPitch = 0;
+          if (this.mainsGrounded && !this.noseGrounded) {
+            const noseHold =
+            THREE.MathUtils.clamp(
+            this.speedKnots / 150,
+           0,
+            1
+           );
+            targetGroundPitch = noseHold * 0.12;
+          }
         euler.x =
           THREE.MathUtils.lerp(
             euler.x,
@@ -276,21 +282,9 @@ if (this.throttle > 0 || currentFwdSpeed > 0.1) {
           euler
         );
 
-      }
+      } else if (this.flightPhase === "AIRBORNE" || this.flightPhase === "ROTATING") {
 
-    } else {
-if (this.mainsGrounded) {
-  console.log("MAIN GEAR TOUCHDOWN");
-  this.position.y = currentGroundY;
-  if (this.velocity.y < -3) {
-    this.velocity.y =
-      -this.velocity.y * 0.15;
-
-  } else {
-    this.velocity.y = 0;
-  }
-  this.isGrounded = true;
-}
+    
       //
       // Airborne
       //
@@ -426,15 +420,39 @@ if (this.mainsGrounded) {
       {
         this.velocity.y = 0;
       }
- /*     console.log(
-  "Grounded:",
-  this.isGrounded,
-  "Mains:",
-  this.mainsGrounded,
-  "Y:",
-  this.position.y.toFixed(2)
-);*/
+      if (Math.random() < 0.01) {
+        console.log(this.flightPhase);
+      }
     }
   }
-  
+updateFlightPhase() {
+
+  if (
+    this.fullGrounded &&
+    this.speedKnots >
+    AircraftConfig.takeoffSpeed
+  ) {
+    this.flightPhase = "ROTATING";
+  }
+
+  else if (!this.mainsGrounded) {
+    this.flightPhase = "AIRBORNE";
+  }
+
+  else if (
+    this.mainsGrounded &&
+    !this.noseGrounded &&
+    this.velocity.y < 0
+  ) {
+    this.flightPhase = "ROLLOUT";
+  }
+
+  else {
+    this.flightPhase = "GROUND";
+  }
+
+  this.isGrounded =
+    this.flightPhase === "GROUND" ||
+    this.flightPhase === "ROLLOUT";
+}
 }

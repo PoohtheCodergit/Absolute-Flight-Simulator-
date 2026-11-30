@@ -339,23 +339,40 @@ planeParts["WheelsB1"]?.add(rightSphere);
     world.brakes = Input.brake ? 1 : 0;
     requestAnimationFrame(animate);
 
+
+const dt = Math.min(1 / 30, clock.getDelta());
+world.step(dt);
+
+
+airplaneContainer.position.copy(
+  airplaneBody.position
+);
+
+airplaneContainer.quaternion.copy(
+  airplaneBody.quaternion
+);
+
+airplaneContainer.updateMatrixWorld(true);
+
+planeParts["NoseTyres"]?.getWorldPosition(nosePos);
+planeParts["WheelsA"]?.getWorldPosition(leftPos);
+planeParts["WheelsB1"]?.getWorldPosition(rightPos);
+
 const noseGrounded = nosePos.y <= 2.84;
 const leftGrounded = leftPos.y <= 2.255;
 const rightGrounded = rightPos.y <= 2.20;
-const mainsGrounded = leftGrounded && rightGrounded;
-const fullGrounded = noseGrounded && mainsGrounded;;
+
+const mainsGrounded =
+  leftGrounded && rightGrounded;
+
+const fullGrounded =
+  noseGrounded && mainsGrounded;
+
 world.noseGrounded = noseGrounded;
 world.mainsGrounded = mainsGrounded;
 world.fullGrounded = fullGrounded;
-    const dt = Math.min(1 / 30, clock.getDelta());
-    world.step(dt);
-    airplaneContainer.position.copy(airplaneBody.position);
-  airplaneContainer.quaternion.copy( airplaneBody.quaternion);
-  airplaneContainer.updateMatrixWorld(true);
-  planeParts["NoseTyres"]?.getWorldPosition(nosePos);
-  planeParts["WheelsA"]?.getWorldPosition(leftPos);
-  planeParts["WheelsB1"]?.getWorldPosition(rightPos);
-    animatePlaneParts();
+world.updateFlightPhase();
+animatePlaneParts();
 
     if (airplaneContainer && airplaneBody) {
       const prevTarget =
