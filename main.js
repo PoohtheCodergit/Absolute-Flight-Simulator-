@@ -9,6 +9,7 @@
   import { Input, registerInput } from './inputs/inputManager.js'
   import { planeParts, registerPlaneParts } from './config/PlaneParts.js';
   import { UniversalFlightEngine } from './physics/Physics.js';
+  import {createTerrain} from './world/naturalterain.js';
   const world = new UniversalFlightEngine();
   // Renderer & Scene Setup
   const gui = new dat.GUI();
@@ -40,61 +41,13 @@
   // Physics Enine
 
   // Environment & Lighting
-  function generateGrassTexture() {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-
-ctx.fillStyle = '#2f6b2f';
-ctx.fillRect(0, 0, 512, 512);
-
-for (let i = 0; i < 20000; i++) {
-
-  const x = Math.random() * 512;
-  const y = Math.random() * 512;
-
-  const shade =
-    30 + Math.random() * 30;
-
-  ctx.fillStyle =
-    `rgb(${shade},${100 + shade},${shade})`;
-
-  ctx.fillRect(
-    x,
-    y,
-    2,
-    2
-  );
-
-}
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(250, 250);
-    return texture;
-  }
-
-  const grassTexture = generateGrassTexture();
-  const planeR = new THREE.PlaneGeometry(100000, 100000);
-  const PlaneRMatte = new THREE.MeshStandardMaterial({
-    map: grassTexture,
-    roughness: 0.9,
-    metalness: 0.05,
-    side: THREE.DoubleSide
-  });
-  const PLANE = new THREE.Mesh(planeR, PlaneRMatte);
-  PLANE.position.set(0, 0, 0);
-  PLANE.rotation.x = -Math.PI / 2;
-  PLANE.receiveShadow = true;
-  scene.add(PLANE);
-
+  const terrain = createTerrain();
+  scene.add(terrain);
   const runwayGeo = new THREE.PlaneGeometry(80, 5000);
   const runwayMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
   const runway = new THREE.Mesh(runwayGeo, runwayMat);
   runway.rotation.x = -Math.PI / 2;
-  runway.position.set(0, 1, -2000);
+  runway.position.set(0, 0.1, -2000);
   runway.receiveShadow = true;
   scene.add(runway);
 
