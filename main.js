@@ -9,7 +9,7 @@
   import { Input, registerInput } from './inputs/inputManager.js'
   import { planeParts, registerPlaneParts } from './config/PlaneParts.js';
   import { UniversalFlightEngine } from './physics/Physics.js';
-  import {createTerrain} from './world/naturalterain.js';
+  import {createTerrain, getTerrainHeight} from './world/naturalterain.js';
   const world = new UniversalFlightEngine();
   // Renderer & Scene Setup
   const gui = new dat.GUI();
@@ -29,6 +29,12 @@
   MouseScroll.target.set(0, 2, 0);
   MouseScroll.enableDamping = true;
   MouseScroll.dampingFactor = 0.05;
+  MouseScroll.minDistance = 10;
+  MouseScroll.maxDistance = 500;
+  MouseScroll.maxPolarAngle = Math.PI / 2 - 0.05;
+  MouseScroll.minPolarAngle = 0.05;
+  MouseScroll.enablePan = false;
+  MouseScroll.rotateSpeed = 0.5;
   MouseScroll.update();
 
   window.addEventListener('resize', () => {
@@ -291,6 +297,7 @@ planeParts["WheelsB1"]?.add(rightSphere);
     world.throttle = Input.throttle;
     world.brakes = Input.brake ? 1 : 0;
     requestAnimationFrame(animate);
+    world.groundElevation = getTerrainHeight(world.position.x, world.position.z);
 
 
 const dt = Math.min(1 / 30, clock.getDelta());
