@@ -6,11 +6,79 @@ export const Input = {
   yaw: 0,
   brake: false,
   throttle: 0,
+
+  espConnected: false
 };
+
+export async function connectESP32() {
+
+  const port =
+    await navigator.serial.requestPort();
+
+  await port.open({
+    baudRate: 115200
+  });
+
+  Input.espConnected = true;
+
+  const decoder =
+    new TextDecoder();
+
+  const reader =
+    port.readable.getReader();
+
+  let buffer = "";
+
+  while (true) {
+
+    const {
+      value,
+      done
+    } = await reader.read();
+
+    if (done) break;
+
+    buffer += decoder.decode(value);
+
+    const lines =
+      buffer.split("\n");
+
+    buffer = lines.pop();
+
+    for (const line of lines) {
+
+      const parts =
+        line.trim().split(",");
+
+      if (parts.length !== 4)
+    continue;
+
+Input.pitch =
+    parseFloat(parts[0]);
+
+Input.roll =
+    parseFloat(parts[1]);
+
+Input.throttle =
+    parseFloat(parts[2]);
+
+const button =
+    parseInt(parts[3]);
+
+Input.brake =
+    button === 1;
+    }
+
+  }
+
+}
 
 export function registerInput(world, flightData) {
 
   window.addEventListener("keydown", e => {
+
+    if (Input.espConnected)
+      return;
 
     if (
       e.code === codeList.KeyS ||
@@ -40,27 +108,42 @@ export function registerInput(world, flightData) {
       Input.roll = -1;
     }
 
-    if (e.code === codeList.KeyV) {
+    if (
+      e.code === codeList.KeyV
+    ) {
       Input.yaw = -1;
     }
 
-    if (e.code === codeList.KeyN) {
+    if (
+      e.code === codeList.KeyN
+    ) {
       Input.yaw = 1;
     }
 
-    if (e.code === codeList.Space) {
+    if (
+      e.code === codeList.Space
+    ) {
       Input.brake = true;
     }
 
-    if (e.code === codeList.KeyQ) {
+    if (
+      e.code === codeList.KeyQ
+    ) {
       Input.throttle = 1;
     }
-    if (e.code === codeList.KeyE) {
+
+    if (
+      e.code === codeList.KeyE
+    ) {
       Input.throttle = -1;
     }
+
   });
 
   window.addEventListener("keyup", e => {
+
+    if (Input.espConnected)
+      return;
 
     if (
       e.code === codeList.KeyW ||
@@ -87,7 +170,9 @@ export function registerInput(world, flightData) {
       Input.yaw = 0;
     }
 
-    if (e.code === codeList.Space) {
+    if (
+      e.code === codeList.Space
+    ) {
       Input.brake = false;
     }
 

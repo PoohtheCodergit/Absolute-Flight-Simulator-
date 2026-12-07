@@ -1,4 +1,4 @@
-export const AircraftConfig = {
+export const Boeing787_9DreamlinerModel = {
 
   mass: 180000,
 
