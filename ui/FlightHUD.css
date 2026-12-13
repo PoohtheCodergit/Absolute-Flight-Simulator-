@@ -1,0 +1,17 @@
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap');
+#flightHUD {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    padding: 20px;
+    background: rgba(18, 82, 109, 0.44);
+    color: #fff;
+    border: 2px solid #ff3838;
+    font-family: 'Lexend', sans-serif;
+    font-size: 14px;
+    z-index: 100;
+}
+#flightHUD h2 {
+    margin-top: 0;
+    color: #ff3838;
+}

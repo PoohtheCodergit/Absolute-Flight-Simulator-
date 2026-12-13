@@ -1,6 +1,7 @@
 // Imports
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { codeList } from './keybinders.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import planeModelUrl from 'url:./Boeing_787-8_Dreamliner_Nolivery.glb';
 import * as dat from 'dat.gui';
@@ -11,11 +12,22 @@ import { aircraft,createAircraftConfig } from './aircraft/aircraft.js';
 import { planeParts, registerPlaneParts } from './config/PlaneParts.js';
 import { FlightEngine } from './physics/FlightEnigne.js';
 import { createTerrain, getTerrainHeight } from './world/naturalterain.js';
+import { FlightHUD } from './ui/FlightHUD.js';
+import  './ui/FlightHUD.css';
 
 // Engine & Renderer
 const world = new FlightEngine(createAircraftConfig(aircraft.Boeing787_9Dreamliner));
+const hud = new FlightHUD();
 const gui = new dat.GUI();
 const clock = new THREE.Clock();
+
+window.addEventListener('keydown', (event) => {
+  if (event.code === 'KeyU' && !event.repeat) {
+    hud.setUnits(
+      hud.units === 'metric' ? 'aviation' : 'metric'
+    )
+  }
+});
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.shadowMap.enabled = true;
@@ -247,7 +259,7 @@ function animate() {
 
   const dt = Math.min(1 / 30, clock.getDelta());
   world.step(dt);
-
+  hud.update(world);
   if (airplaneContainer) {
     airplaneContainer.position.copy(world.position);
     airplaneContainer.quaternion.copy(world.quaternion);
