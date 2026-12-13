@@ -1,4 +1,4 @@
-// Import Declarations
+// Imports
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -7,16 +7,16 @@ import * as dat from 'dat.gui';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { LightingConfig, SkyParameters } from './config/Lighting.js';
 import { Input, registerInput, connectESP32 } from './inputs/inputManager.js';
+import { aircraft,createAircraftConfig } from './aircraft/aircraft.js';
 import { planeParts, registerPlaneParts } from './config/PlaneParts.js';
-import { UniversalFlightEngine } from './physics/Physics.js';
+import { FlightEngine } from './physics/FlightEnigne.js';
 import { createTerrain, getTerrainHeight } from './world/naturalterain.js';
 
-// Physics & Engine Initialization
-const world = new UniversalFlightEngine();
+// Engine & Renderer
+const world = new FlightEngine(createAircraftConfig(aircraft.Boeing787_9Dreamliner));
 const gui = new dat.GUI();
 const clock = new THREE.Clock();
 
-// Renderer & Scene Setup
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -47,7 +47,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// Environment & Lighting
+// World & Lighting
 const terrain = createTerrain();
 scene.add(terrain);
 
@@ -81,8 +81,6 @@ directionLight.shadow.camera.top = 100;
 directionLight.shadow.camera.bottom = -100;
 directionLight.shadow.mapSize.set(2048, 2048);
 scene.add(directionLight);
-
-// Add the shadow target to the scene so world transforms update properly
 scene.add(directionLight.target);
 
 const sky = new Sky();
@@ -107,7 +105,7 @@ function updateSky() {
 }
 updateSky();
 
-// ESP32 Input Setup
+// Inputs & UI
 const connectButton = document.getElementById('connectESP');
 if (connectButton) {
   connectButton.addEventListener('click', async () => {
@@ -116,7 +114,6 @@ if (connectButton) {
   });
 }
 
-// GUI Setup
 const skyFolder = gui.addFolder('Real-Time Atmosphere');
 skyFolder.add(SkyParameters, 'elevation', 0, 90, 0.1).name('Sun Elevation').onChange(updateSky);
 skyFolder.add(SkyParameters, 'azimuth', 0, 360, 1).name('Sun Azimuth').onChange(updateSky);
@@ -130,28 +127,27 @@ skyFolder.open();
 const flightFolder = gui.addFolder('Flight Controls');
 const flightData = {
   throttlePercent: 0,
-  enginePower: 0,
-  speedKnots: 0,
-  altitudeFeet: 0,
-  isGrounded: true,
-  gearRetracted: false,
+  airspeed: 0,
+  altitude: 0,
+  aoa: 0,
   resetAircraft() {
     if (!world) return;
-    world.position.set(0, -2, 0);
+
+    world.position.set(0, 20, 0);
     world.velocity.set(0, 0, 0);
     world.angularVelocity.set(0, 0, 0);
-    world.quaternion.set(0, 0, 0, 1);
+    world.quaternion.identity();
     world.throttle = 0;
-    world.actualEnginePower = 0;
-    world.targetPitch = 0;
-    world.targetRoll = 0;
-    world.targetYaw = 0;
-    world.pitch = 0;
-    world.roll = 0;
-    world.yaw = 0;
-    world.gearTarget = 1.0;
+
+    world.inputPitch = 0;
+    world.inputRoll = 0;
+    world.inputYaw = 0;
+
+    world.airplanePitch = 0;
+    world.airplaneRoll = 0;
+    world.airplaneYaw = 0;
+
     flightData.throttlePercent = 0;
-    flightData.gearRetracted = false;
   },
 };
 
@@ -162,23 +158,15 @@ flightFolder
     world.throttle = v / 100;
   })
   .listen();
-flightFolder.add(flightData, 'enginePower').name('N1 Thrust %').listen();
-flightFolder.add(flightData, 'speedKnots').name('Airspeed (kts)').listen();
-flightFolder.add(flightData, 'altitudeFeet').name('Altitude (ft)').listen();
-flightFolder.add(flightData, 'isGrounded').name('On Ground').listen();
-flightFolder
-  .add(flightData, 'gearRetracted')
-  .name('Gear Retracted')
-  .onChange((v) => {
-    world.gearTarget = v ? 0.0 : 1.0;
-  })
-  .listen();
+flightFolder.add(flightData, 'airspeed').name('Airspeed m/s').listen();
+flightFolder.add(flightData, 'altitude').name('Altitude m').listen();
+flightFolder.add(flightData, 'aoa').name('AOA deg').listen();
 flightFolder.add(flightData, 'resetAircraft').name('Reset Flight');
 flightFolder.open();
 
 registerInput(world, flightData);
 
-// Model Loading & State
+// Aircraft Loading
 let plane = null;
 let airplaneContainer = null;
 const targetOffset = new THREE.Vector3(0, 3, 0);
@@ -221,70 +209,53 @@ async function initAirplane() {
   }
 }
 
-// Animation & Update Loops
+// Loop & Animation
 function animatePlaneParts() {
   if (!world) return;
 
   if (planeParts['Wings.001'] && planeParts['Wings.002']) {
     planeParts['Wings.001'].rotation.z = THREE.MathUtils.lerp(
       planeParts['Wings.001'].rotation.z,
-      world.roll * 0.3,
+      world.airplaneRoll * 0.3,
       0.1
     );
     planeParts['Wings.002'].rotation.z = THREE.MathUtils.lerp(
       planeParts['Wings.002'].rotation.z,
-      -world.roll * 0.3,
-      0.1
-    );
-  }
-
-  if (world.gearExtension === 0 && planeParts['NosegearL']) {
-    planeParts['NosegearL'].position.y = THREE.MathUtils.lerp(
-      planeParts['NosegearL'].position.y,
-      planeParts['NosegearL'].userData.baseY + 1.5,
+      -world.airplaneRoll * 0.3,
       0.1
     );
   }
 
   if (planeParts['Wings'] && planeParts['Wings.003']) {
-    const liftG = (world.speedKnots / 160) * (1 + Math.abs(world.pitch) * 0.5);
-    const flexAngle = world.isGrounded ? 0 : Math.min(0.12, liftG * 0.02);
+    const groundDistance = world.position.y - world.groundElevation;
+    const liftG = Math.abs(world.velocity.y) / 9.81;
+    const flexAngle = Math.min(Math.max(liftG * 0.1, 0), 0.2) * (groundDistance < 5 ? 0 : 1);
     planeParts['Wings'].rotation.z = THREE.MathUtils.lerp(planeParts['Wings'].rotation.z, flexAngle, 0.05);
     planeParts['Wings.003'].rotation.z = THREE.MathUtils.lerp(planeParts['Wings.003'].rotation.z, -flexAngle, 0.05);
   }
 }
 
-
 function animate() {
   requestAnimationFrame(animate);
 
-  world.targetPitch = Input.pitch;
-  world.targetRoll = Input.roll;
-  world.targetYaw = Input.yaw;
+  world.inputPitch = Input.pitch;
+  world.inputRoll = Input.roll;
+  world.inputYaw = Input.yaw;
   world.throttle = Input.throttle;
   world.brakes = Input.brake ? 1 : 0;
   world.groundElevation = getTerrainHeight(world.position.x, world.position.z);
 
-  // 1. Update transforms & check ground contact first
+  const dt = Math.min(1 / 30, clock.getDelta());
+  world.step(dt);
+
   if (airplaneContainer) {
     airplaneContainer.position.copy(world.position);
     airplaneContainer.quaternion.copy(world.quaternion);
     airplaneContainer.updateMatrixWorld(true);
 
-    // Debug logs
-    console.log(Input.pitch, Input.roll, Input.yaw, Input.throttle, Input.brake);
-
-    // Make the directional light shadow target follow the airplane
     directionLight.target.position.copy(airplaneContainer.position);
     directionLight.target.updateMatrixWorld();
-  }
 
-  // 2. Step physics with updated ground flags
-  const dt = Math.min(1 / 30, clock.getDelta());
-  world.step(dt);
-
-  // 3. Update animations and camera
-  if (airplaneContainer) {
     animatePlaneParts();
 
     prevTarget.copy(controls.target);
@@ -297,10 +268,9 @@ function animate() {
 
   sky.position.copy(camera.position);
 
-  flightData.enginePower = Math.round(world.actualEnginePower * 100);
-  flightData.speedKnots = Math.round(world.speedKnots);
-  flightData.altitudeFeet = Math.round(world.altitudeFeet);
-  flightData.isGrounded = world.isGrounded;
+  flightData.airspeed = world.velocity.length().toFixed(1);
+  flightData.altitude = (world.position.y - world.groundElevation).toFixed(1);
+  flightData.aoa = THREE.MathUtils.radToDeg(world.getAoA()).toFixed(1);
 
   controls.update();
   renderer.render(scene, camera);

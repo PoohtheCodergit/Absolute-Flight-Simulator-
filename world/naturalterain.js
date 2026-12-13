@@ -9,7 +9,7 @@ export function createTerrain() {
 
   // Main terrain
   const terrainSize = 100000;
-  const geometry = new THREE.PlaneGeometry(terrainSize, terrainSize, 256, 256);
+  const geometry = new THREE.PlaneGeometry(terrainSize, terrainSize, 1024, 1024);
   geometry.rotateX(-Math.PI / 2);
 
   const position = geometry.attributes.position;

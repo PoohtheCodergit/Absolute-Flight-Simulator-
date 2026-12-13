@@ -98,14 +98,14 @@ export function registerInput(world, flightData) {
       e.code === codeList.KeyD ||
       e.code === codeList.ArrowLeft
     ) {
-      Input.roll = 1;
+      Input.roll = -1;
     }
 
     if (
       e.code === codeList.KeyA ||
       e.code === codeList.ArrowRight
     ) {
-      Input.roll = -1;
+      Input.roll = 1;
     }
 
     if (
