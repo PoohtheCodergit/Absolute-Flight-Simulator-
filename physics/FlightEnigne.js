@@ -84,8 +84,9 @@ export class FlightEngine {
         return Math.atan2(-localVelocity.y, Math.abs(localVelocity.z));
     }
     applyGroundContact() {
-        if (this.position.y < this.groundElevation) {
-            this.position.y = this.groundElevation;
+        const contactHeight = this.groundElevation + this.aircraft.gearHeight;
+        if (this.position.y < contactHeight) {
+            this.position.y = contactHeight;
         if (this.velocity.y < 0) {
             this.velocity.y = 0;
         };
