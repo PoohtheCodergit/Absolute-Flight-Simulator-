@@ -308,7 +308,6 @@ function updateTelemetryAndDials() {
   )
   const pitch  = THREE.MathUtils.radToDeg(euler.x);
   const roll = THREE.MathUtils.radToDeg(euler.z);
-  console.log('Calling attitude update:', pitch, roll);
 
 attitudeDial.updateAttitude(pitch, roll);
 }

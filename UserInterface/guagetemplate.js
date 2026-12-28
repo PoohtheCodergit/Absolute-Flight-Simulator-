@@ -62,6 +62,6 @@ updateAttitude(pitch, roll) {
     this.roll = roll;
 
     this.horizon.style.transform =
-        `translateY(${pitch * 8}px) rotate(${-roll}deg)`;
+        `translateY(${pitch * 4}px) rotate(${-roll}deg)`;
 }
 }

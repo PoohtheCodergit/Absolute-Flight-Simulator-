@@ -114,19 +114,7 @@ export class FlightEngine {
         this.applyRotation(dt);
         this.updatePosition(dt);
         this.applyGroundContact();
-        console.log({
-    position: this.position.toArray().map(v => v.toFixed(2)),
-    velocity: this.velocity.toArray().map(v => v.toFixed(2)),
-    angularVelocity: this.angularVelocity.toArray().map(v => v.toFixed(2)),
-    throttle: this.throttle,
-    aoa: THREE.MathUtils.radToDeg(this.aoa).toFixed(2) + "°",
-    lift: this.currentLift.toFixed(2) + " N",
-    weight: this.currentWeight.toFixed(2) + " N",
-    liftToWeightRatio: this.liftToWeightRatio.toFixed(2),
-    verticalLift: this.verticalLift.toFixed(2) + " N",
-    verticalLiftRatio: this.verticalLiftRatio.toFixed(2),
-    coefficientOfLift: this.currentCL.toFixed(2)
-});
+       
     }
 
 
