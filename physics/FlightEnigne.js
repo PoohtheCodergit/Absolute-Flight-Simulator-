@@ -16,6 +16,9 @@ export class FlightEngine {
         this.groundElevation = 0;
         this.brakes = 0;
         this.aoa = 0;
+        this.groundContactConnection = false;
+        this.justLanded = false;
+        this.landingSpeed = 0;
     }
     updateControls() {
             this.airplanePitch = this.inputPitch * this.aircraft.controls.pitchAuthority;
@@ -50,7 +53,7 @@ export class FlightEngine {
     }
     applyLift(dt) {
         const airspeed = this.velocity.length();
-        const airDensity = 1.225 * Math.exp(-this.position.y / 8500);
+        const airDensity = this.environment?.airDensity ?? 1.225 * Math.exp(-this.position.y / 8500);
         let coefficientOfLift = this.aircraft.lift. base + this.aircraft.lift.aoaMultiplier * this.aoa;
         this.currentCL = coefficientOfLift;
         const stallAngle = this.aircraft.lift.stallAngle;
@@ -71,7 +74,8 @@ export class FlightEngine {
     applyDrag(dt) {
         const airspeed = this.velocity.length();
         if (airspeed < 0.1) return;
-        const drag = this.aircraft.drag.base * airspeed * airspeed;
+        const airDensity = 1.225 * Math.exp(-this.position.y / 8500);
+        const drag = 0.5 *airDensity * airspeed * airspeed * this.aircraft.drag.base * this.aircraft.wingArea;
         const dragAcceleration = drag / this.aircraft.mass;
         const dragDirection = this.velocity.clone().normalize().negate();
         this.velocity.add(dragDirection.multiplyScalar(dragAcceleration * dt));
@@ -85,12 +89,29 @@ export class FlightEngine {
     }
     applyGroundContact() {
         const contactHeight = this.groundElevation + this.aircraft.gearHeight;
-        if (this.position.y < contactHeight) {
+        const tolerance = 0.05;
+        const touchingGround = this.position.y <= contactHeight +tolerance;
+        this.justLanded = touchingGround && !this.groundContactConnection;
+        if(this.justLanded) {
+            this.landingSpeed = Math.max(0, -this.velocity.y);
+            if (this.landingSpeed < 2) {
+                this.landingType = 'Smooth Criminal'
+            } else if (this.landingSpeed <4 ) {
+                this.landingType = '*Uhm*'
+            } else if (this.landingSpeed < 6) {
+                this.landingType = 'HARDih'
+            } else {
+                this.landingType = 'AHHHHHHHHHHHHHHHHHHHHHHHH'
+            }
+            console.log(`TOUCH GRASSSSSS ${this.landingType} speed: ${this.landingSpeed.toFixed(2)} m/s`);
+        }
+        this.groundContactConnection = touchingGround;
+        if (touchingGround) {
             this.position.y = contactHeight;
-        if (this.velocity.y < 0) {
-            this.velocity.y = 0;
-        };
-    };
+            if (this.velocity.y < 0) {
+                 this.velocity.y = 0;
+            };
+        }
     };
     applyPitchStability(dt) {
         const restoringAcceleration = -this.aoa;

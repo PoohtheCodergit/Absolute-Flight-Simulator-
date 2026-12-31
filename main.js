@@ -4,7 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as dat from 'dat.gui';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
-
+import { naturalPhysics } from './physics/naturalPhysics.js';
 import planeModelUrl from 'url:./Boeing_787-8_Dreamliner_Nolivery.glb';
 import { LightingConfig, SkyParameters } from './config/Lighting.js';
 import { Input, registerInput, connectESP32 } from './inputs/inputManager.js';
@@ -30,6 +30,7 @@ function createDials() {
     { label: 'AIRSPEED', id: 'airspeed' },
     { label: 'ALTITUDE', id: 'altitude' },
     { label: 'ATTITUDE', id: 'attitude' },
+    { label: 'THROTTLE', id: 'throttle' },
   ];
 
   return configs.map(({ label, id }, index) => {
@@ -40,7 +41,7 @@ function createDials() {
   });
 }
 
-const [speedDial, altitudeDial, attitudeDial] = createDials();
+const [speedDial, altitudeDial, attitudeDial, throttleDial] = createDials();
 
 // Renderer, Scene & Camera
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -150,7 +151,7 @@ if (connectButton) {
   });
 }
 
-function createAtmosphereGui() {
+ /* function createAtmosphereGui() {
   const folder = gui.addFolder('Real-Time Atmosphere');
   folder.add(SkyParameters, 'elevation', 0, 90, 0.1).name('Sun Elevation').onChange(updateSky);
   folder.add(SkyParameters, 'azimuth', 0, 360, 1).name('Sun Azimuth').onChange(updateSky);
@@ -161,7 +162,7 @@ function createAtmosphereGui() {
   folder.add(SkyParameters, 'exp', 0, 1, 0.01).name('Exposure').onChange(updateSky);
   folder.open();
 }
-
+ */
 function createFlightGui() {
   const flightData = {
     throttlePercent: 0,
@@ -192,7 +193,7 @@ function createFlightGui() {
     .add(flightData, 'throttlePercent', 0, 100, 1)
     .name('Throttle (%)')
     .onChange((v) => {
-      world.throttle = v / 100;
+      Input.throttle = v / 100;
     })
     .listen();
   folder.add(flightData, 'airspeed').name('Airspeed m/s').listen();
@@ -204,10 +205,9 @@ function createFlightGui() {
   return flightData;
 }
 
-createAtmosphereGui();
+//createAtmosphereGui();
 const flightData = createFlightGui();
 registerInput(world, flightData);
-
 // Aircraft Loading
 let airplaneContainer = null;
 const nextCameraTarget = new THREE.Vector3();
@@ -298,6 +298,7 @@ function updateTelemetryAndDials() {
 
   speedDial.update(speedMps * KNOTS_PER_MPS, 500);
   altitudeDial.update(heightAGL * FEET_PER_METER, 50000);
+  throttleDial.update(world.throttle * 100, 100);
 
   flightData.throttlePercent = Math.round(world.throttle * 100);
   flightData.airspeed = speedMps.toFixed(1);
@@ -318,11 +319,27 @@ function animate() {
   world.inputPitch = Input.pitch;
   world.inputRoll = Input.roll;
   world.inputYaw = Input.yaw;
-  world.throttle = Input.throttle;
+  
   world.brakes = Input.brake ? 1 : 0;
-  world.groundElevation = getTerrainHeight(world.position.x, world.position.z);
-
+  
   const dt = Math.min(MAX_DT, clock.getDelta());
+  terrain.updateTerrain(world.position.x, world.position.z);
+  terrain.updateFade(dt);
+  world.groundElevation = getTerrainHeight(world.position.x, world.position.z);
+  const altitude = Math.max(0, world.position.y - world.groundElevation);
+  const temp = naturalPhysics.getTemperature(altitude);
+  const airDensity = naturalPhysics.getAirDensity(altitude);
+  const wind = naturalPhysics.getWind(world.position.x, altitude, world.position.z);
+  world.environment = {
+    gravity: naturalPhysics.gravity, temp, airDensity, wind
+  }
+  const throttleRate = 0.15;
+  if (!Input.espConnected) {
+    Input.throttle = THREE.MathUtils.clamp(
+      Input.throttle + Input.throttleDirection * throttleRate * dt, 0, 1
+    );
+  }
+  world.throttle = Input.throttle;
   world.step(dt);
 
   updateTelemetryAndDials();

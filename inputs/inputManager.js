@@ -6,6 +6,7 @@ export const Input = {
   yaw: 0,
   brake: false,
   throttle: 0,
+  throttleDirection: 0,
 
   espConnected: false
 };
@@ -129,13 +130,13 @@ export function registerInput(world, flightData) {
     if (
       e.code === codeList.KeyQ
     ) {
-      Input.throttle = 1;
+      Input.throttleDirection = 1;
     }
 
     if (
       e.code === codeList.KeyE
     ) {
-      Input.throttle = -1;
+      Input.throttleDirection = -1;
     }
 
   });
@@ -174,6 +175,12 @@ export function registerInput(world, flightData) {
       e.code === codeList.Space
     ) {
       Input.brake = false;
+    }
+
+    if (e.code === codeList.KeyQ ||
+        e.code === codeList.KeyE
+    ) {
+      Input.throttleDirection = 0
     }
 
   });
